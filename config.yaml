@@ -1,4 +1,4 @@
-WAVE_IP: "192.168.1.178"          # <-- your Wave SoundTouch IP
+WAVE_IP: "192.168.1.178"  # <-- your Wave SoundTouch IP
 HOST: "0.0.0.0"
 STREAM_PORT: 8000
 STATUS_PORT: 8443

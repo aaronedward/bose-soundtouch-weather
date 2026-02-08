@@ -22,10 +22,7 @@ def load_config(path: str) -> dict:
 
 config = load_config(CONFIG_PATH)
 
-
-config = load_config(CONFIG_PATH)
-
-WAVE_IP = config["WAVE_IP"]
+WAVE_IP = ""
 HOST = config["HOST"]
 STREAM_PORT = int(config["STREAM_PORT"])
 STATUS_PORT = int(config["STATUS_PORT"])
@@ -71,5 +68,40 @@ WEATHER_CODE_MAP = {
 message_lock = threading.Lock()
 current_title = "STARTING WEATHER..."
 
-discovery = bosesoundtouchapi.SoundTouchDiscovery()
-print(discovery.DiscoverDevices())
+def device_discovery():
+   discovery = bosesoundtouchapi.SoundTouchDiscovery()
+   devices = discovery.DiscoverDevices()
+   if not devices:
+        print("No SoundTouch devices were discovered.")
+        return
+
+   print("Select a SoundTouch device:")
+   indexed_devices = list(devices.items())
+   for index, (device_key, device_value) in enumerate(indexed_devices, start=1):
+       print(f"{index}. {device_key}: {device_value}")
+
+   while True:
+       raw_selection = input(f"Enter device number (1-{len(indexed_devices)}): ").strip()
+       if not raw_selection.isdigit():
+           print("Invalid selection. Enter a number.")
+           continue
+
+       selected_index = int(raw_selection)
+       if not 1 <= selected_index <= len(indexed_devices):
+           print("Selection out of range. Try again.")
+           continue
+       break
+
+   selected_value = indexed_devices[selected_index - 1]
+   selected_ip = selected_value[0][:-5]
+   return selected_ip
+        
+
+
+def main():
+    WAVE_IP = device_discovery()
+    print(f"Selected WAVE_IP: {WAVE_IP}")
+
+
+if __name__ == "__main__":
+    main()
