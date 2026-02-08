@@ -103,7 +103,6 @@ def get_lan_ip() -> str:
     """
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        # Doesn't actually send traffic; just helps pick the right interface
         s.connect(("8.8.8.8", 80))
         return s.getsockname()[0]
     except Exception:
@@ -111,13 +110,73 @@ def get_lan_ip() -> str:
     finally:
         s.close()
 
+# Convert Open-Meteo payload into a short display string.
+def parse_open_meteo(data: dict) -> str:
+    cur = data.get("current", {}) or {}
+    daily = data.get("daily", {}) or {}
+
+    temp_f = cur.get("temperature_2m")
+    code = cur.get("weather_code")
+    cond = WEATHER_CODE_MAP.get(code, "WEATHER")
+
+    try:
+        tmax = (daily.get("temperature_2m_max") or [None])[0]
+        tmin = (daily.get("temperature_2m_min") or [None])[0]
+    except Exception:
+        tmax, tmin = None, None
+
+    parts = []
+    if temp_f is not None:
+        parts.append(f"{round(float(temp_f))}F")
+    parts.append(cond)
+
+    if tmax is not None and tmin is not None:
+        parts.append(f"H{round(float(tmax))}")
+        parts.append(f"L{round(float(tmin))}")
+
+    return " ".join(parts) if parts else FALLBACK_TITLE
+
+
+# Normalize, uppercase, and length-limit the displayed title.
+def clamp_title(s: str, max_len: int = MAX_TITLE_LEN) -> str:
+    s = " ".join(s.strip().split())
+    # Wave display tends to behave best with ASCII + uppercase
+    s = s.upper().encode("ascii", errors="ignore").decode("ascii", errors="ignore")
+    if not s:
+        return FALLBACK_TITLE
+    if len(s) > max_len:
+        if max_len <= 3:
+            return s[:max_len]
+        s = s[: max_len - 3] + "..."
+    return s
+
+# Periodically refresh the current weather title.
+def weather_updater_loop():
+    global current_title
+
+    while True:
+        title = FALLBACK_TITLE
+        try:
+            r = requests.get(OPEN_METEO_URL, timeout=8)
+            r.raise_for_status()
+            title = parse_open_meteo(r.json())
+        except Exception:
+            title = FALLBACK_TITLE
+
+        title = clamp_title(title)
+
+        with message_lock:
+            current_title = title
+
+        time.sleep(WEATHER_REFRESH_SECONDS)
+
 
 def main():
+    print("Scanning for SoundTouch devices on the network...")
     WAVE_IP = device_discovery()
-    print(f"Selected WAVE_IP: {WAVE_IP}")
+    print(f"Selected Wave device IP: {WAVE_IP}")
     LAN_IP = get_lan_ip()
-    print(f"LAN IP: {LAN_IP}")
-
-
+    print(f"Local device IP: {LAN_IP}")
+    
 if __name__ == "__main__":
     main()
