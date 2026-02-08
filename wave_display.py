@@ -68,7 +68,7 @@ WEATHER_CODE_MAP = {
 message_lock = threading.Lock()
 current_title = "STARTING WEATHER..."
 
-def device_discovery():
+def device_discovery() -> str:
    discovery = bosesoundtouchapi.SoundTouchDiscovery()
    devices = discovery.DiscoverDevices()
    if not devices:
@@ -95,12 +95,28 @@ def device_discovery():
    selected_value = indexed_devices[selected_index - 1]
    selected_ip = selected_value[0][:-5]
    return selected_ip
-        
+
+# Determine a LAN-reachable IP for the SoundTouch to connect to.
+def get_lan_ip() -> str:
+    """
+    Best-effort way to get your LAN IP so we can build the URL the Wave can reach.
+    """
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        # Doesn't actually send traffic; just helps pick the right interface
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+    finally:
+        s.close()
 
 
 def main():
     WAVE_IP = device_discovery()
     print(f"Selected WAVE_IP: {WAVE_IP}")
+    LAN_IP = get_lan_ip()
+    print(f"LAN IP: {LAN_IP}")
 
 
 if __name__ == "__main__":
