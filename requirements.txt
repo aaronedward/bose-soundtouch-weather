@@ -1,0 +1,15 @@
+bosesoundtouchapi==1.0.87
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.20
+ifaddr==0.2.0
+platformdirs==4.14.9
+pycryptodome==4.7.0
+PyYAML==6.0.4
+requests==2.34.2
+smartinspectpython==3.0.38
+tinytag==1.10.0
+urllib3==2.8.0
+watchdog==7.1.1
+websocket-client==1.6.4
+zeroconf==0.154.0
