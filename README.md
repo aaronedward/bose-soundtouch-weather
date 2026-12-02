@@ -65,6 +65,7 @@ Turns a Bose Wave SoundTouch speaker into an ambient live weather ticker by stre
 | `VOLUME_ENFORCE_SECONDS` | Maximum interval between `SILENT_VOLUME` checks/re-assertions. | `120` |
 | `DISABLE_POWER_SAVING` | Send `powersaving_enabled=false` to `/systemtimeout` on startup to prevent auto-standby. | `true` |
 | `RESTORE_POWER_SAVING_ON_EXIT` | Restore the speaker's prior `powersaving_enabled` state on clean exit. | `false` |
+| `AUTO_RESUME_FROM_STANDBY` | Automatically wake and resume the display if the speaker enters `STANDBY` while running. | `true` |
 | `METAINT` | ICY metadata byte interval for `Icy-MetaData: 1` clients. | `16384` |
 | `OPEN_METEO_URL` | Open-Meteo forecast URL (change `latitude`, `longitude`, `temperature_unit`, and `timezone` for your location). | NYC Fahrenheit |
 | `MAX_TITLE_LEN` | Maximum length of the display string before truncating with `...`. | `32` |
@@ -107,6 +108,10 @@ curl -X POST http://localhost:8443/refresh
 
 - **mDNS discovery finds no devices:** Some SoundTouch units stop answering mDNS SRV/TXT lookups even while port `8090` works normally. Set `WAVE_IP` in `config.yaml` or rely on the built-in `/24` HTTP `:8090/info` fallback scan.
 - **Screen only displays `UPNP`:** Bose's DLNA renderer requires DIDL-Lite XML in `SetAVTransportURI`'s `<CurrentURIMetaData>` (which `bosesoundtouchapi.PlayUrlDlna` leaves empty). `wave_display.py` sends DIDL-Lite metadata directly to port `8091` so the weather text appears on the display.
+
+## Devices Tested On
+
+- Bose Wave SoundTouch Series IV
 
 ## Credits
 

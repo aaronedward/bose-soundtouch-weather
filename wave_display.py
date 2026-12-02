@@ -54,6 +54,7 @@ MAX_TITLE_LEN = int(config["MAX_TITLE_LEN"])
 FALLBACK_TITLE = config["FALLBACK_TITLE"]
 DISABLE_POWER_SAVING = bool(config.get("DISABLE_POWER_SAVING", True))
 RESTORE_POWER_SAVING_ON_EXIT = bool(config.get("RESTORE_POWER_SAVING_ON_EXIT", False))
+AUTO_RESUME_FROM_STANDBY = bool(config.get("AUTO_RESUME_FROM_STANDBY", True))
 
 UPNP_SOURCES = {"UPNP", "STORED_MUSIC_MEDIA_RENDERER"}
 
@@ -103,6 +104,21 @@ def strip_id3v2_header(data: bytes) -> bytes:
     return data[offset:] if 0 < offset < len(data) else data
 
 
+def strip_xing_header(data: bytes) -> bytes:
+    """Strip a leading Xing/Info VBR metadata frame so looping emits pure audio frames."""
+    if len(data) < 64 or data[0] != 0xFF or (data[1] & 0xE0) != 0xE0:
+        return data
+    if b"Xing" not in data[:64] and b"Info" not in data[:64]:
+        return data
+    for i in range(40, min(len(data) - 3, 2048)):
+        if data[i] == 0xFF and (data[i + 1] & 0xE0) == 0xE0:
+            bitrate_idx = (data[i + 2] >> 4) & 0x0F
+            sample_idx = (data[i + 2] >> 2) & 0x03
+            if bitrate_idx not in (0, 15) and sample_idx != 3:
+                return data[i:]
+    return data
+
+
 def validate_assets() -> bytes:
     """Verify required local media and TLS files exist, and load the silent MP3 bytes."""
     if not os.path.isfile(MP3_PATH) or os.path.getsize(MP3_PATH) == 0:
@@ -122,7 +138,7 @@ def validate_assets() -> bytes:
             )
 
     with open(MP3_PATH, "rb") as f:
-        return strip_id3v2_header(f.read())
+        return strip_xing_header(strip_id3v2_header(f.read()))
 
 
 def probe_soundtouch_ip(ip: str, timeout: float = 1.5) -> str | None:
@@ -561,6 +577,14 @@ class WaveController:
                 continue
 
             source = (now_playing.Source or "").upper()
+            if source == "STANDBY" and AUTO_RESUME_FROM_STANDBY:
+                try:
+                    print("Wave entered STANDBY; resuming weather display...")
+                    self.start_stream()
+                except Exception as exc:
+                    print(f"Warning: failed to resume from STANDBY: {exc}")
+                continue
+
             if source not in UPNP_SOURCES:
                 with self.lock:
                     if self.active_mode:

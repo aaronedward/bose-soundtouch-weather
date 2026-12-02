@@ -19,6 +19,7 @@ VOLUME_ENFORCE_SECONDS: 120        # 2 minutes
 # Disable speaker auto-standby (/systemtimeout powersaving_enabled=false) while running
 DISABLE_POWER_SAVING: true
 RESTORE_POWER_SAVING_ON_EXIT: false
+AUTO_RESUME_FROM_STANDBY: true
 
 # ICY metadata insertion interval (bytes of audio between metadata blocks)
 METAINT: 16384
