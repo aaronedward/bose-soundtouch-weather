@@ -81,7 +81,7 @@ Run the display controller:
 
 On startup:
 - Validates `MP3_PATH` (and TLS files if `USE_HTTPS: true`).
-- Resolves the speaker using `WAVE_IP` if reachable; otherwise discovers devices via mDNS (`SoundTouchDiscovery`) with an automatic `/24` HTTP `:8090/info` fallback scan and interactive prompt.
+- Resolves the speaker using `WAVE_IP` if reachable; otherwise discovers devices via mDNS (`SoundTouchDiscovery`) with an automatic `/24` HTTP `:8090/info` fallback scan, automatically selecting the device if only one is found or prompting interactively if multiple are found.
 - Fetches initial weather, starts the stream and status servers, records whether the unit started in `STANDBY`, sets volume to `SILENT_VOLUME`, and starts playback.
 
 Press `Ctrl+C` to stop. If the weather stream is active on exit, it stops playback (or returns the unit to `STANDBY` if it started in `STANDBY`) and closes both servers.

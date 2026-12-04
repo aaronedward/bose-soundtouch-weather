@@ -176,7 +176,7 @@ def scan_subnet_soundtouch(lan_ip: str) -> dict[str, str]:
 
 
 def device_discovery(lan_ip: str = "") -> str:
-    """Discover SoundTouch devices via mDNS with an HTTP /24 fallback and prompt to select one."""
+    """Discover SoundTouch devices via mDNS with an HTTP /24 fallback; auto-select if one is found."""
     discovery = bosesoundtouchapi.SoundTouchDiscovery()
     devices = discovery.DiscoverDevices()
     if not devices:
@@ -187,8 +187,13 @@ def device_discovery(lan_ip: str = "") -> str:
         print("No SoundTouch devices were discovered.")
         return ""
 
-    print("Select a SoundTouch device:")
     indexed_devices = list(devices.items())
+    if len(indexed_devices) == 1:
+        selected_key, selected_value = indexed_devices[0]
+        print(f"Found 1 SoundTouch device ({selected_key}: {selected_value}); automatically selecting it.")
+        return selected_key.rsplit(":", 1)[0]
+
+    print("Select a SoundTouch device:")
     for index, (device_key, device_value) in enumerate(indexed_devices, start=1):
         print(f"{index}. {device_key}: {device_value}")
 
@@ -209,7 +214,7 @@ def device_discovery(lan_ip: str = "") -> str:
 
 
 def resolve_device_ip(configured_ip: str, lan_ip: str) -> str:
-    """Use configured WAVE_IP if reachable; otherwise run interactive discovery."""
+    """Use configured WAVE_IP if reachable; otherwise run discovery (prompting only if multiple)."""
     if configured_ip:
         name = probe_soundtouch_ip(configured_ip, timeout=2.0)
         if name:
