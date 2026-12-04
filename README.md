@@ -70,8 +70,9 @@ Turns a Bose Wave SoundTouch speaker into an ambient live weather ticker by stre
 | `AUTO_RESUME_FROM_STANDBY` | Automatically wake and resume the display if the speaker enters `STANDBY` while running. | `true` |
 | `METAINT` | ICY metadata byte interval for `Icy-MetaData: 1` clients. | `16384` |
 | `OPEN_METEO_URL` | Open-Meteo forecast URL (change `latitude`, `longitude`, `temperature_unit`, and `timezone` for your location). | NYC Fahrenheit |
-| `MAX_TITLE_LEN` | Maximum length of the display string before truncating with `...`. | `32` |
-| `FALLBACK_TITLE` | Text displayed if Open-Meteo is unreachable. | `"WEATHER UNAVAILABLE"` |
+| `DISPLAY_WIDTH` | Visible OLED character limit used to compact Open-Meteo weather text so all fields fit statically. | `14` |
+| `MAX_TITLE_LEN` | Maximum length of any title (including `/set`) before truncating with `...`. | `32` |
+| `FALLBACK_TITLE` | Text displayed if Open-Meteo is unreachable. | `"WEATHER ERR"` |
 
 ## Usage
 

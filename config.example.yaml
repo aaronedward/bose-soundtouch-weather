@@ -27,6 +27,7 @@ METAINT: 16384
 # NYC Open-Meteo request (current + today hi/lo, Fahrenheit, NYC timezone)
 OPEN_METEO_URL: "https://api.open-meteo.com/v1/forecast?latitude=40.7128&longitude=-74.0060&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FNew_York"
 
-# Keep display text short; Wave will scroll, but shorter looks better
+# Bose Wave SoundTouch OLED displays up to 14 characters statically; weather strings compact to fit
+DISPLAY_WIDTH: 14
 MAX_TITLE_LEN: 32
-FALLBACK_TITLE: "WEATHER UNAVAILABLE"
+FALLBACK_TITLE: "WEATHER ERR"

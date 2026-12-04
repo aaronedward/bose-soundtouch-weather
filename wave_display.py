@@ -51,6 +51,7 @@ VOLUME_ENFORCE_SECONDS = int(config["VOLUME_ENFORCE_SECONDS"])
 METAINT = int(config["METAINT"])
 OPEN_METEO_URL = config["OPEN_METEO_URL"]
 MAX_TITLE_LEN = int(config["MAX_TITLE_LEN"])
+DISPLAY_WIDTH = max(1, int(config.get("DISPLAY_WIDTH", 14)))
 FALLBACK_TITLE = config["FALLBACK_TITLE"]
 DISABLE_POWER_SAVING = bool(config.get("DISABLE_POWER_SAVING", True))
 RESTORE_POWER_SAVING_ON_EXIT = bool(config.get("RESTORE_POWER_SAVING_ON_EXIT", False))
@@ -60,27 +61,34 @@ UPNP_SOURCES = {"UPNP", "STORED_MUSIC_MEDIA_RENDERER"}
 
 
 WEATHER_CODE_MAP = {
-    0: "CLEAR",
-    1: "MAINLY CLR",
-    2: "PT CLDY",
-    3: "OVERCAST",
-    45: "FOG",
-    48: "FREEZING FOG",
-    51: "LIGHT DRIZZLE",
-    53: "MODERATE DRIZZLE",
-    55: "DENSE DRIZZLE",
-    61: "LIGHT RAIN",
-    63: "MODERATE RAIN",
-    65: "HVY RAIN",
-    66: "LIGHT FRZ RAIN",
-    67: "HVY FRZ RAIN",
-    71: "LIGHT SNOW",
-    73: "MODERATE SNOW",
-    75: "HVY SNOW",
-    80: "LIGHT SHOWERS",
-    81: "MODERATESHOWERS",
-    82: "HVY SHWR",
-    95: "T-STORM",
+    0: ("CLEAR", "CLR"),
+    1: ("CLEAR", "CLR"),
+    2: ("PT CLDY", "CLDY", "CLD", "CL"),
+    3: ("OVERCAST", "OVRC", "OVC", "OV"),
+    45: ("FOG", "FG"),
+    48: ("FRZ FOG", "FZFG", "FZG", "FG"),
+    51: ("LT DRZL", "DRZL", "DRZ", "DR"),
+    53: ("DRIZZLE", "DRZL", "DRZ", "DR"),
+    55: ("HVY DRZL", "DRZL", "DRZ", "DR"),
+    56: ("FRZ DRZL", "FZDR", "FZD", "DR"),
+    57: ("FRZ DRZL", "FZDR", "FZD", "DR"),
+    61: ("LT RAIN", "LTRN", "RAIN", "RN"),
+    63: ("RAIN", "RN"),
+    65: ("HVY RAIN", "HVYR", "HRN", "RN"),
+    66: ("FRZ RAIN", "FZRN", "FZR", "RN"),
+    67: ("FRZ RAIN", "FZRN", "FZR", "RN"),
+    71: ("LT SNOW", "LTSN", "SNOW", "SN"),
+    73: ("SNOW", "SN"),
+    75: ("HVY SNOW", "HVYS", "HSN", "SN"),
+    77: ("SNOW GRN", "SNWG", "SNOW", "SN"),
+    80: ("LT SHWR", "SHWR", "SHW", "SH"),
+    81: ("SHOWERS", "SHWR", "SHW", "SH"),
+    82: ("HVY SHWR", "HVSH", "SHWR", "SHW", "SH"),
+    85: ("SNW SHWR", "SNSH", "SNOW", "SN"),
+    86: ("SNW SHWR", "SNSH", "SNOW", "SN"),
+    95: ("T-STORM", "TSTM", "STM", "TS"),
+    96: ("T-STORM", "TSTM", "STM", "TS"),
+    99: ("T-STORM", "TSTM", "STM", "TS"),
 }
 
 message_lock = threading.Lock()
@@ -240,14 +248,17 @@ def get_lan_ip() -> str:
         s.close()
 
 
-# Convert Open-Meteo payload into a short display string.
-def parse_open_meteo(data: dict) -> str:
+# Convert Open-Meteo payload into a short display string fitting DISPLAY_WIDTH.
+def parse_open_meteo(data: dict, max_len: int | None = None) -> str:
+    target_len = max(1, min(DISPLAY_WIDTH, MAX_TITLE_LEN) if max_len is None else max_len)
     cur = data.get("current", {}) or {}
     daily = data.get("daily", {}) or {}
 
     temp_f = cur.get("temperature_2m")
     code = cur.get("weather_code")
-    cond = WEATHER_CODE_MAP.get(code, "WEATHER")
+    cond_variants = WEATHER_CODE_MAP.get(code, ("WEATHER", "WTHR", "WX"))
+    if isinstance(cond_variants, str):
+        cond_variants = (cond_variants,)
 
     try:
         tmax = (daily.get("temperature_2m_max") or [None])[0]
@@ -255,16 +266,30 @@ def parse_open_meteo(data: dict) -> str:
     except Exception:
         tmax, tmin = None, None
 
-    parts = []
-    if temp_f is not None:
-        parts.append(f"{round(float(temp_f))}F")
-    parts.append(cond)
+    cur_num = f"{round(float(temp_f))}" if temp_f is not None else ""
+    hilo_str = (
+        f"{round(float(tmax))}/{round(float(tmin))}"
+        if tmax is not None and tmin is not None
+        else ""
+    )
 
-    if tmax is not None and tmin is not None:
-        parts.append(f"H{round(float(tmax))}")
-        parts.append(f"L{round(float(tmin))}")
+    for use_unit in (True, False):
+        cur_part = f"{cur_num}F" if (cur_num and use_unit) else cur_num
+        for cond in cond_variants:
+            parts = [p for p in (cur_part, cond, hilo_str) if p]
+            candidate = " ".join(parts)
+            if len(candidate) <= target_len:
+                return candidate
 
-    return " ".join(parts) if parts else FALLBACK_TITLE
+    # Last-resort fit for extreme multi-digit temperatures
+    overhead = (len(cur_num) + 1 if cur_num else 0) + (len(hilo_str) + 1 if hilo_str else 0)
+    avail_cond = target_len - overhead
+    if avail_cond >= 1:
+        parts = [p for p in (cur_num, cond_variants[-1][:avail_cond], hilo_str) if p]
+        return " ".join(parts)
+    if cur_num and hilo_str:
+        return f"{cur_num} {hilo_str}"[:target_len]
+    return FALLBACK_TITLE[:target_len]
 
 
 # Normalize, uppercase, and length-limit the displayed title.
@@ -627,8 +652,10 @@ def weather_updater_loop(controller: WaveController):
         with message_lock:
             is_override = manual_override
         if not is_override:
+            prev_title = get_current_title()
             title = set_current_title(fetch_weather_title(), is_override=False)
-            controller.update_display_title(title)
+            if title != prev_title:
+                controller.update_display_title(title)
 
 
 def make_status_handler(controller: WaveController):
