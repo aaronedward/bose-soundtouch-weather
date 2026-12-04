@@ -1,14 +1,14 @@
 # Bose Wave SoundTouch Weather Display
 
-Turns a Bose Wave SoundTouch speaker into an ambient live weather ticker by streaming a silent MP3 over local HTTP/DLNA and pushing Open-Meteo weather summaries (`<temp>F <COND> H<hi> L<lo>`) to the front display.
+Turns a Bose Wave SoundTouch speaker into an ambient live weather display by streaming a silent MP3 over local HTTP/DLNA and pushing compact Open-Meteo weather summaries (`<temp>F <COND> <hi>/<lo>`, fitted to `DISPLAY_WIDTH`, e.g., `68F CLDY 74/58`) to the front display.
 
 ![Bose Wave SoundTouch displaying live weather (45F CLEAR H53)](assets/bose-weather-display.jpg)
 
 ## How It Works
 
-1. **Weather Polling:** Fetches current conditions and daily high/low temperatures from the Open-Meteo URL in `config.yaml` and formats an uppercase, ASCII-safe title clamped to `MAX_TITLE_LEN`.
+1. **Weather Polling:** Fetches current conditions and daily high/low temperatures from the Open-Meteo URL in `config.yaml` and formats an uppercase, ASCII-safe summary—progressively choosing condition abbreviations (and omitting `F` for 3-digit or negative temperatures if needed) so the weather line fits within `DISPLAY_WIDTH` (default `14`), while clamping manual overrides to `MAX_TITLE_LEN`.
 2. **Silent Audio Stream (`STREAM_PORT: 8000`):** Serves a looped `silent.mp3` over HTTP (with ICY metadata framing when `Icy-MetaData: 1` is requested).
-3. **DLNA Playback & Display Metadata:** Sets the Wave SoundTouch volume to `SILENT_VOLUME` and sends a UPnP `SetAVTransportURI` SOAP request to port `8091` with **DIDL-Lite XML** (`<dc:title>`), which populates the speaker's screen and `/now_playing` metadata. Whenever the weather refreshes or a manual title is set, the DIDL-Lite metadata is re-pushed.
+3. **DLNA Playback & Display Metadata:** Sets the Wave SoundTouch volume to `SILENT_VOLUME` and sends a UPnP `SetAVTransportURI` SOAP request to port `8091` with **DIDL-Lite XML** (`<dc:title>`), which populates the speaker's screen and `/now_playing` metadata. Whenever the displayed weather text changes or a manual title is set, the DIDL-Lite metadata is re-pushed.
 4. **Coexistence & Volume Guard:** Polls `/now_playing` and re-enforces `SILENT_VOLUME` while the weather UPnP stream is active. If you switch to another source (e.g., Spotify, Bluetooth, AirPlay) or put the unit in `STANDBY`, the script yields and stops enforcing volume until restarted or resumed via `/start`.
 5. **Status & Control API (`STATUS_PORT: 8443`):** Exposes HTTP (or HTTPS when `USE_HTTPS: true`) endpoints to inspect state, force a refresh, pause/resume, or override the display text.
 
