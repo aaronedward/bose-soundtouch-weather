@@ -2,6 +2,8 @@
 
 Turns a Bose Wave SoundTouch speaker into an ambient live weather ticker by streaming a silent MP3 over local HTTP/DLNA and pushing Open-Meteo weather summaries (`<temp>F <COND> H<hi> L<lo>`) to the front display.
 
+![Bose Wave SoundTouch displaying live weather (45F CLEAR H53)](assets/bose-weather-display.jpg)
+
 ## How It Works
 
 1. **Weather Polling:** Fetches current conditions and daily high/low temperatures from the Open-Meteo URL in `config.yaml` and formats an uppercase, ASCII-safe title clamped to `MAX_TITLE_LEN`.
